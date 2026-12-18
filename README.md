@@ -20,8 +20,8 @@ root, LSPosed or hooks.
   vignette. The tiles have copper rims, gold hinge pins and engraved gold
   [Fraunces](https://github.com/undercasetype/Fraunces) numerals.
 - **Date and weather cards.** The weather card shows the current temperature, conditions, the day's
-  high and low, and a vector icon that switches to a moon at night. A thin gold bar fills over each
-  minute.
+  high and low, and a vector icon that switches to a moon at night. Its right side has a 5-day
+  forecast: the day, an icon and the high / low. A thin gold bar fills over each minute.
 - **Night mode.** It turns on from the ambient light sensor (below 3 lux for 15 s, off above 10 lux
   for 5 s) or on a schedule. Night mode uses a black background, dim amber digits, a single
   "Thu, Dec 17 · 36°" line in place of the cards, and lower screen brightness (default 5%).
@@ -40,7 +40,7 @@ root, LSPosed or hooks.
 Weather comes from [Open-Meteo](https://open-meteo.com/), which needs no account or API key. The
 app sends latitude and longitude rounded to 2 decimals (about 1 km). These come from the manual
 location if one is set, otherwise from the last known coarse location (`ACCESS_COARSE_LOCATION`).
-It refreshes every 30 minutes while the screensaver runs. The last result is cached so it shows
+The same request returns the 5-day forecast. It refreshes every 30 minutes while the screensaver runs. The last result is cached so it shows
 straight away, and it is dimmed once it is more than 3 hours old.
 
 ## Install
