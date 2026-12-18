@@ -21,6 +21,13 @@ final class Palette {
     static final int GOLD = 0xFFCFA75A;
     static final int GOLD_DARK = 0xFF8E6A2C;
 
+    // flip tiles: darker, lower-contrast stone so the gold numerals read from across a room
+    static final int TILE_TEAL_DEEP = 0xFF1A2F2E;
+    static final int TILE_TEAL = 0xFF2B4A48;
+    static final int TILE_TEAL_ACCENT = 0xFF44625F;
+    static final int TILE_SLATE = 0xFF353F43;
+    static final int TILE_SLATE_ACCENT = 0xFF586063;
+
     static final int NIGHT_AMBER = 0xFF7A4A1E;
     static final int NIGHT_AMBER_DIM = 0xFF5E3919;
     static final int NIGHT_RIM = 0xFF3A1E12;

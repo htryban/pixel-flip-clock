@@ -457,8 +457,8 @@ public class FlipClockView extends View implements NightModeController.Listener 
         for (int i = 0; i < 4; i++) {
             boolean hour = i < 2;
             stones[i] = hour
-                    ? StoneTexture.generate(tileW, tileH & ~1, Palette.DEEP_TEAL, Palette.TEAL, Palette.SEA_GLASS, 11L + i * 7)
-                    : StoneTexture.generate(tileW, tileH & ~1, Palette.SLATE, Palette.SLATE, Palette.GREY_STONE, 31L + i * 5);
+                    ? StoneTexture.generate(tileW, tileH & ~1, Palette.TILE_TEAL_DEEP, Palette.TILE_TEAL, Palette.TILE_TEAL_ACCENT, 11L + i * 7)
+                    : StoneTexture.generate(tileW, tileH & ~1, Palette.TILE_SLATE, Palette.TILE_SLATE, Palette.TILE_SLATE_ACCENT, 31L + i * 5);
             tiles[i].configure(tileW, tileH, dp, fraunces, stones[i], shadowBmp, pad);
             tiles[i].setNight(nightTarget, false);
         }

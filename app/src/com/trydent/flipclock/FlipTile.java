@@ -45,6 +45,7 @@ final class FlipTile {
     private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
     private final Paint textShadow = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+    private final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
     private final Paint shadowPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
 
     private final Path topPath = new Path(), botPath = new Path();
@@ -108,7 +109,7 @@ final class FlipTile {
         text.setTextSize(100f);
         text.getTextBounds("8", 0, 1, bounds);
         float refH = bounds.height();
-        float size = 100f * (0.62f * this.h) / refH;
+        float size = 100f * (0.80f * this.h) / refH;
         text.setTextSize(size);
         float widest = 0;
         for (int d = 0; d <= 9; d++) {
@@ -116,8 +117,8 @@ final class FlipTile {
             text.getTextBounds(s, 0, 1, bounds);
             widest = Math.max(widest, bounds.width());
         }
-        if (widest > 0.78f * w) {
-            size *= 0.78f * w / widest;
+        if (widest > 0.90f * w) {
+            size *= 0.90f * w / widest;
             text.setTextSize(size);
         }
         text.getTextBounds("8", 0, 1, bounds);
@@ -125,11 +126,17 @@ final class FlipTile {
         refCenter = (bounds.top + bounds.bottom) / 2f;
         float baseline = this.h / 2f - refCenter;
         goldShader = new LinearGradient(0, baseline + glyphTop, 0, baseline + glyphBottom,
-                new int[]{Palette.GOLD_LIGHT, Palette.GOLD, Palette.GOLD_DARK, Palette.GOLD},
-                new float[]{0f, 0.35f, 0.78f, 1f}, Shader.TileMode.CLAMP);
+                new int[]{Palette.GOLD_LIGHT, 0xFFE6C47C, Palette.GOLD, 0xFFE2BE74},
+                new float[]{0f, 0.38f, 0.72f, 1f}, Shader.TileMode.CLAMP);
         textShadow.setTypeface(tf);
         textShadow.setTextSize(size);
-        textShadow.setColor(0x8C000000);
+        textShadow.setColor(0xB4000000);
+        outline.setTypeface(tf);
+        outline.setTextSize(size);
+        outline.setStyle(Paint.Style.STROKE);
+        outline.setStrokeJoin(Paint.Join.ROUND);
+        outline.setStrokeWidth(2.2f * dp);
+        outline.setColor(0x9A0B0D0E);
 
         gap.setColor(0xE60A0C0D);
         pin.setStyle(Paint.Style.FILL);
@@ -225,6 +232,8 @@ final class FlipTile {
         c.save();
         if (!isTop) c.translate(0, -half);
         c.drawPath(isTop ? topPath : botPath, nightStyle ? nightStonePaint : dayStonePaint);
+        // depth shading toward the split (under the digit so the numeral stays bright)
+        c.drawPath(isTop ? topPath : botPath, isTop ? bakeShadeTop : bakeShadeBot);
 
         if (d >= 0) {
             c.save();
@@ -238,8 +247,9 @@ final class FlipTile {
                 text.setColor(Palette.NIGHT_AMBER);
                 c.drawText(s, x, y, text);
             } else {
-                float o = 1.5f * dp;
+                float o = 2.5f * dp;
                 c.drawText(s, x + o, y + o, textShadow);
+                c.drawText(s, x, y, outline);
                 text.setShader(goldShader);
                 text.setColor(0xFFFFFFFF);
                 c.drawText(s, x, y, text);
@@ -248,8 +258,6 @@ final class FlipTile {
             c.restore();
         }
 
-        // depth shading toward the split
-        c.drawPath(isTop ? topPath : botPath, isTop ? bakeShadeTop : bakeShadeBot);
 
         if (isTop) {
             edge.setColor(nightStyle ? 0x1FFFFFFF : 0x55FFFFFF);
