@@ -57,7 +57,7 @@ public class FlipClockView extends View implements NightModeController.Listener 
 
     // layout
     private boolean landscape;
-    private int tileW, tileH, cardW, cardH;
+    private int tileW, tileH, cardW, cardH, weatherW;
     private float clockW, clockBoxH, extrasH, cardsGap, nightLineH, cardGapX;
     private final float[] tx = new float[4], ty = new float[4];
     private float sepCx, sepCy, diamond;
@@ -462,7 +462,7 @@ public class FlipClockView extends View implements NightModeController.Listener 
             tiles[i].configure(tileW, tileH, dp, fraunces, stones[i], shadowBmp, pad);
             tiles[i].setNight(nightTarget, false);
         }
-        cards.layout(cardW, cardH);
+        cards.layout(cardW, cardH, weatherW);
         dateDirty = wxDirty = true;
         built = true;
     }
@@ -496,6 +496,16 @@ public class FlipClockView extends View implements NightModeController.Listener 
         diamond = 0.045f * t;
         cardW = (int) Math.min(1.75f * (landscape ? t : Math.min(t, 200 * dp * sc)), 0.44f * W);
         cardH = (int) (0.4f * cardW);
+        cardGapX = 32 * dp;
+        if (showWeather) {
+            float tot = cardW + cardGapX + Math.round(1.32f * cardW);
+            if (tot > 0.92f * W) {
+                float s2 = (0.92f * W - cardGapX) / (cardW + Math.round(1.32f * cardW));
+                cardW = (int) (cardW * s2);
+                cardH = (int) (0.4f * cardW);
+            }
+        }
+        weatherW = Math.round(1.32f * cardW);
         cardGapX = 32 * dp;
         cardsGap = 34 * dp;
         extrasH = 58 * dp;
@@ -675,7 +685,7 @@ public class FlipClockView extends View implements NightModeController.Listener 
     private void drawCards(Canvas c, int W, float top, float alpha) {
         if (alpha <= 0.003f) return;
         boolean both = showWeather;
-        float rowW = both ? 2 * cardW + cardGapX : cardW;
+        float rowW = both ? cardW + weatherW + cardGapX : cardW;
         float left = (W - rowW) / 2f;
         int pad = cards.pad;
         cardPaint.setAlpha((int) (255 * alpha));

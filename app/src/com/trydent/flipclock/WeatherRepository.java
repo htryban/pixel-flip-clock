@@ -28,10 +28,17 @@ final class WeatherRepository {
     static final long REFRESH_INTERVAL_MS = 30 * 60 * 1000L;
     static final long STALE_MS = 3 * 60 * 60 * 1000L;
 
+    static final class Day {
+        String date; // yyyy-MM-dd
+        int max, min, code;
+        int icon() { return iconFor(code, true); }
+    }
+
     static final class Data {
         int temp, hi, lo, code;
         boolean isDay, fahrenheit;
         long ts;
+        java.util.List<Day> forecast = new java.util.ArrayList<>();
 
         boolean isStale(long now) { return now - ts > STALE_MS; }
         int icon() { return iconFor(code, isDay); }
@@ -71,14 +78,36 @@ final class WeatherRepository {
         d.isDay = sp.getBoolean("wx_isday", true);
         d.fahrenheit = sp.getBoolean("wx_f", true);
         d.ts = ts;
+        parseForecast(sp.getString("wx_fc", ""), d.forecast);
         boolean wantF = Prefs.fahrenheit(ctx);
         if (wantF != d.fahrenheit) {
             d.temp = convert(d.temp, d.fahrenheit);
             d.hi = convert(d.hi, d.fahrenheit);
             d.lo = convert(d.lo, d.fahrenheit);
             d.fahrenheit = wantF;
+            for (Day day : d.forecast) { day.max = convert(day.max, !wantF); day.min = convert(day.min, !wantF); }
         }
         return d;
+    }
+
+    /** Cache format: date,max,min,code;date,max,min,code;... Malformed input yields an empty list. */
+    private static void parseForecast(String s, java.util.List<Day> out) {
+        out.clear();
+        if (s == null || s.isEmpty()) return;
+        try {
+            for (String part : s.split(";")) {
+                String[] f = part.split(",");
+                if (f.length != 4) { out.clear(); return; }
+                Day day = new Day();
+                day.date = f[0];
+                day.max = Integer.parseInt(f[1]);
+                day.min = Integer.parseInt(f[2]);
+                day.code = Integer.parseInt(f[3]);
+                out.add(day);
+            }
+        } catch (NumberFormatException e) {
+            out.clear();
+        }
     }
 
     private static int convert(int v, boolean fromF) {
@@ -89,7 +118,8 @@ final class WeatherRepository {
 
     boolean isCacheOlderThan(long ms) {
         long ts = sp.getLong("wx_ts", 0);
-        return ts == 0 || System.currentTimeMillis() - ts > ms;
+        // a cache written before the forecast existed counts as stale, so the forecast shows straight away
+        return ts == 0 || !sp.contains("wx_fc") || System.currentTimeMillis() - ts > ms;
     }
 
     void refresh(final Listener l) {
@@ -120,8 +150,8 @@ final class WeatherRepository {
         String url = String.format(Locale.US,
                 "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
                         + "&current=temperature_2m,weather_code,is_day"
-                        + "&daily=temperature_2m_max,temperature_2m_min"
-                        + "&temperature_unit=%s&timezone=auto&forecast_days=1",
+                        + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
+                        + "&temperature_unit=%s&timezone=auto&forecast_days=6",
                 loc[0], loc[1], f ? "fahrenheit" : "celsius");
         HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
         try {
@@ -142,8 +172,21 @@ final class WeatherRepository {
             JSONObject daily = root.getJSONObject("daily");
             JSONArray mx = daily.getJSONArray("temperature_2m_max");
             JSONArray mn = daily.getJSONArray("temperature_2m_min");
+            JSONArray times = daily.optJSONArray("time");
+            JSONArray codes = daily.optJSONArray("weather_code");
+            StringBuilder fc = new StringBuilder();
+            if (times != null && codes != null) {
+                for (int i = 1; i <= 5 && i < times.length() && i < mx.length() && i < mn.length()
+                        && i < codes.length(); i++) {
+                    if (mx.isNull(i) || mn.isNull(i) || codes.isNull(i)) break;
+                    if (fc.length() > 0) fc.append(';');
+                    fc.append(times.getString(i)).append(',').append(Math.round(mx.getDouble(i))).append(',')
+                            .append(Math.round(mn.getDouble(i))).append(',').append(codes.getInt(i));
+                }
+            }
             long now = System.currentTimeMillis();
             sp.edit()
+                    .putString("wx_fc", fc.toString())
                     .putInt("wx_temp", (int) Math.round(cur.getDouble("temperature_2m")))
                     .putInt("wx_code", cur.getInt("weather_code"))
                     .putBoolean("wx_isday", cur.optInt("is_day", 1) == 1)

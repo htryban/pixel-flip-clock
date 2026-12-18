@@ -17,7 +17,7 @@ final class InfoCards {
     private final float dp;
     private final WeatherIcons icons = new WeatherIcons();
 
-    int cardW, cardH, pad;
+    int cardW, cardH, wxW, pad;
     private Bitmap dateStone, wxStone;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
     private final RectF r = new RectF();
@@ -27,12 +27,12 @@ final class InfoCards {
     }
 
     /** (Re)creates stone textures for the given card size. */
-    void layout(int w, int h) {
+    void layout(int w, int h, int ww) {
         release();
-        cardW = w; cardH = h;
+        cardW = w; cardH = h; wxW = ww;
         pad = (int) Math.ceil(16 * dp);
         dateStone = StoneTexture.generate(w, h, Palette.BEIGE, Palette.LIGHT_STONE, Palette.GREY_STONE, 41L);
-        wxStone = StoneTexture.generate(w, h, Palette.COPPER, Palette.RUST, Palette.BEIGE, 77L);
+        wxStone = StoneTexture.generate(ww, h, Palette.COPPER, Palette.RUST, Palette.BEIGE, 77L);
     }
 
     void release() {
@@ -42,7 +42,7 @@ final class InfoCards {
     }
 
     /** Bitmap includes shadow padding; draw it at (x - pad, y - pad). */
-    private Bitmap base(Bitmap stone) {
+    private Bitmap base(Bitmap stone, int cardW) {
         Bitmap out = Bitmap.createBitmap(cardW + 2 * pad, cardH + 2 * pad, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
         float rad = 12 * dp;
@@ -80,7 +80,7 @@ final class InfoCards {
     }
 
     Bitmap bakeDate(String dow, String date) {
-        Bitmap out = base(dateStone);
+        Bitmap out = base(dateStone, cardW);
         Canvas c = new Canvas(out);
         c.translate(pad, pad);
         float cx = cardW / 2f;
@@ -112,7 +112,8 @@ final class InfoCards {
 
     /** data may be null (unavailable). */
     Bitmap bakeWeather(WeatherRepository.Data d) {
-        Bitmap out = base(wxStone);
+        final int cardW = wxW;
+        Bitmap out = base(wxStone, cardW);
         Canvas c = new Canvas(out);
         c.translate(pad, pad);
         float k = cardH / (120f * dp);
@@ -135,7 +136,8 @@ final class InfoCards {
         p.setTextSize(15 * u);
         p.setColor(Palette.LIGHT_STONE);
         String cond = d != null ? d.condition() : "Weather unavailable";
-        float maxW = cardW - tx - 12 * dp;
+        boolean fc = d != null && !d.forecast.isEmpty();
+        float maxW = fc ? Math.max(tx + 118 * u, 0.40f * cardW) - tx - 8 * dp : cardW - tx - 12 * dp;
         while (p.measureText(cond) > maxW && p.getTextSize() > 8 * dp) p.setTextSize(p.getTextSize() - 0.5f);
         c.drawText(cond, tx, 86 * u, p);
 
@@ -145,6 +147,79 @@ final class InfoCards {
             p.setColor(Palette.withAlpha(Palette.LIGHT_STONE, 220));
             c.drawText("H " + d.hi + "\u00B0 \u00B7 L " + d.lo + "\u00B0", tx, 106 * u, p);
         }
+        if (d != null && !d.forecast.isEmpty()) drawForecast(c, d, cardW, u, tx);
         return out;
+    }
+
+    private void drawForecast(Canvas c, WeatherRepository.Data d, int cardW, float u, float tx) {
+        // left content's widest extent: keep divider right of it
+        float divX = Math.max(tx + 118 * u, 0.40f * cardW);
+        float inset = 0.14f * cardH;
+        p.setTypeface(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(Math.max(1f, dp));
+        p.setColor(Palette.withAlpha(Palette.GOLD, 115));
+        c.drawLine(divX, inset, divX, cardH - inset, p);
+        p.setStyle(Paint.Style.FILL);
+
+        int n = Math.min(5, d.forecast.size());
+        float padX = 14 * dp;
+        float x0 = divX + padX, x1 = cardW - padX;
+        float top = 0.07f * cardH, rowH = (cardH - 2 * top) / 5f;
+        float ts = 0.60f * rowH;
+        java.text.SimpleDateFormat in = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        java.text.SimpleDateFormat out = new java.text.SimpleDateFormat("EEE", Locale.getDefault());
+        String[] days = new String[n], temps = new String[n];
+        String[] lows = new String[n];
+        for (int i = 0; i < n; i++) {
+            WeatherRepository.Day day = d.forecast.get(i);
+            String dn = "---";
+            try { dn = out.format(in.parse(day.date)).toUpperCase(Locale.getDefault()); }
+            catch (Exception ignored) { }
+            days[i] = dn;
+            temps[i] = day.max + "\u00B0";
+            lows[i] = " / " + day.min + "\u00B0";
+        }
+        float iconSize = 0.85f * rowH, gap = 10 * dp;
+        // shrink text until widest row fits
+        for (int iter = 0; iter < 20; iter++) {
+            float widest = 0;
+            for (int i = 0; i < n; i++) {
+                p.setTypeface(latoBold); p.setTextSize(ts); p.setLetterSpacing(0.08f);
+                float a = p.measureText(days[i]);
+                p.setLetterSpacing(0f); p.setTypeface(lato);
+                float b = p.measureText(temps[i] + lows[i]);
+                widest = Math.max(widest, a + iconSize + b + 2 * gap);
+            }
+            if (widest <= x1 - x0 || ts < 6 * dp) break;
+            ts *= 0.94f;
+            iconSize *= 0.94f;
+        }
+        int gold = Palette.GOLD_LIGHT, stoneCol = Palette.LIGHT_STONE;
+        float dayW = 0;
+        p.setTypeface(latoBold); p.setTextSize(ts); p.setLetterSpacing(0.08f);
+        for (int i = 0; i < n; i++) dayW = Math.max(dayW, p.measureText(days[i]));
+        p.setLetterSpacing(0f);
+        p.setTextAlign(Paint.Align.LEFT);
+        for (int i = 0; i < n; i++) {
+            float cy = top + rowH * (i + 0.5f);
+            float base = cy + ts * 0.35f;
+            p.setTypeface(latoBold); p.setTextSize(ts); p.setLetterSpacing(0.08f);
+            p.setColor(Palette.withAlpha(Palette.LIGHT_STONE, 235));
+            c.drawText(days[i], x0, base, p);
+            p.setLetterSpacing(0f);
+            icons.draw(c, d.forecast.get(i).icon(), x0 + dayW + gap + iconSize / 2f, cy, iconSize,
+                    2.2f * dp, gold, stoneCol);
+            p.setTypeface(lato); p.setTextSize(ts);
+            p.setTextAlign(Paint.Align.RIGHT);
+            p.setColor(Palette.withAlpha(Palette.LIGHT_STONE, 195));
+            float lw = p.measureText(lows[i]);
+            c.drawText(lows[i], x1, base, p);
+            p.setColor(Palette.LIGHT_STONE);
+            p.setTypeface(latoBold);
+            c.drawText(temps[i], x1 - lw, base, p);
+            p.setTextAlign(Paint.Align.LEFT);
+        }
+        p.setLetterSpacing(0f);
     }
 }
