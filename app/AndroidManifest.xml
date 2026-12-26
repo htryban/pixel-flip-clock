@@ -10,6 +10,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
+        android:icon="@mipmap/ic_launcher"
         android:label="Flip Clock"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 

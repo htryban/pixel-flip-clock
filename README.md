@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="128" alt="Flip Clock icon">
+
 # Flip Clock
 
 A split-flap clock screensaver (Android `DreamService`) for the Pixel Tablet's dock, to replace
@@ -79,9 +81,9 @@ The bundled fonts in `app/assets/fonts` are under the
 - Fraunces: Copyright 2020 The Fraunces Project Authors
 - Lato: Copyright (c) 2011-2015 tyPoland Lukasz Dziedzic, with Reserved Font Name "Lato"
 
-### Name
+### Name and icon
 
-The license covers the code, not the Flip Clock name or its package
+The license covers the code, not the Flip Clock name, icon or package
 ID (`com.trydent.flipclock`). Use them only to refer to this app or in unmodified builds of it. If you
-publish a modified version, give it a different name and package ID so it isn't
+publish a modified version, give it a different name, icon and package ID so it isn't
 mistaken for this one.
